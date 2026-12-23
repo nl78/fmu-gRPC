@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="250" viewBox="0 0 1100 250" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="250" fill="#ffffff"/>
+  <rect x="10" y="10" width="960" height="230" rx="10" fill="#f6f6f6" stroke="#999" stroke-dasharray="6 4"/>
+  <text x="25" y="33" font-size="13" font-weight="bold" fill="#222">demo/run_demo.py</text>
+
+  <g font-size="12" text-anchor="middle">
+    <!-- row 1: gateway -->
+    <rect x="25" y="55" width="160" height="55" rx="6" fill="#fff8e6" stroke="#b8860b"/>
+    <text x="105" y="78" font-weight="bold">demo server</text>
+    <text x="105" y="96" font-size="11" fill="#555">started, reflection on</text>
+    <rect x="225" y="55" width="210" height="55" rx="6" fill="#fff" stroke="#333"/>
+    <text x="330" y="78" font-weight="bold">fmu-grpc (Python API)</text>
+    <text x="330" y="96" font-size="10.5" fill="#555" font-family="Menlo, Consolas, monospace">reflection · async Forecast</text>
+    <rect x="475" y="62" width="140" height="40" rx="4" fill="#eef4fb" stroke="#1f77b4"/>
+    <text x="545" y="87" font-family="Menlo, Consolas, monospace" font-size="11.5">Atmosphere.fmu</text>
+
+    <!-- row 2: Flight -->
+    <rect x="25" y="150" width="160" height="55" rx="6" fill="#fff" stroke="#333"/>
+    <text x="105" y="173" font-weight="bold">CMake</text>
+    <text x="105" y="191" font-size="10.5" fill="#555" font-family="Menlo, Consolas, monospace">--target flight</text>
+    <rect x="225" y="150" width="210" height="55" rx="6" fill="#fff" stroke="#333"/>
+    <text x="330" y="173" font-weight="bold">package</text>
+    <text x="330" y="191" font-size="10.5" fill="#555">modelDescription.xml + binaries</text>
+    <rect x="475" y="157" width="140" height="40" rx="4" fill="#eef4fb" stroke="#1f77b4"/>
+    <text x="545" y="182" font-family="Menlo, Consolas, monospace" font-size="11.5">Flight.fmu</text>
+
+    <!-- container -->
+    <rect x="650" y="100" width="175" height="60" rx="6" fill="#fff" stroke="#333"/>
+    <text x="737" y="124" font-weight="bold">fmucontainer</text>
+    <text x="737" y="142" font-size="10.5" fill="#555" font-family="Menlo, Consolas, monospace">container.json · -fmi 3</text>
+    <rect x="845" y="110" width="110" height="40" rx="4" fill="#eef4fb" stroke="#1f77b4"/>
+    <text x="900" y="135" font-family="Menlo, Consolas, monospace" font-size="11.5">Climb.fmu</text>
+
+    <!-- simulation -->
+    <rect x="845" y="185" width="110" height="40" rx="6" fill="#fff" stroke="#333"/>
+    <text x="900" y="210" font-weight="bold">FMPy</text>
+    <rect x="990" y="185" width="100" height="40" rx="4" fill="#eef4fb" stroke="#1f77b4"/>
+    <text x="1040" y="210" font-family="Menlo, Consolas, monospace" font-size="11.5">climb.csv</text>
+    <rect x="990" y="110" width="100" height="40" rx="6" fill="#fff" stroke="#333"/>
+    <text x="1040" y="128" font-size="11" font-weight="bold">make_figures</text>
+    <text x="1040" y="143" font-size="10" fill="#555">images/*.png</text>
+  </g>
+
+  <g stroke="#444" stroke-width="1.5" fill="none" marker-end="url(#arrow)">
+    <line x1="185" y1="82" x2="222" y2="82"/>
+    <line x1="435" y1="82" x2="472" y2="82"/>
+    <line x1="185" y1="177" x2="222" y2="177"/>
+    <line x1="435" y1="177" x2="472" y2="177"/>
+    <path d="M615,82 C632,82 632,115 647,118"/>
+    <path d="M615,177 C632,177 632,145 647,142"/>
+    <line x1="825" y1="130" x2="842" y2="130"/>
+    <line x1="900" y1="150" x2="900" y2="182"/>
+    <line x1="955" y1="205" x2="987" y2="205"/>
+    <line x1="1040" y1="185" x2="1040" y2="153"/>
+  </g>
+</svg>

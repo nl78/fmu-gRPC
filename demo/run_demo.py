@@ -42,6 +42,7 @@ OUTPUTS = [
     "Atmosphere.Forecast.responses",
     "Atmosphere.Forecast.pending",
     "Atmosphere.Forecast.status",
+    "Atmosphere.Forecast.response.temperatures",     # array of 4: forecasts at 0, 2, 4 and 6 km above
 ]
 
 
@@ -65,6 +66,19 @@ def build_container(directory):
     subprocess.run([str(fmucontainer), "-container", str(description), "-fmu-directory", str(directory), "-fmi", "3"],
                    check=True)
     return directory / "Climb.fmu"
+
+
+def write_csv(result, filename):
+    """Results in CSV, one column per element of the arrays (name[i])."""
+    names = []
+    for name in result.dtype.names:
+        shape = result.dtype[name].shape
+        names += [f"{name}[{i}]" for i in range(shape[0])] if shape else [name]
+    with open(filename, "w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(names)
+        for row in result.tolist():
+            writer.writerow([x for value in row for x in (list(value) if getattr(value, "ndim", 0) or isinstance(value, (list, tuple)) else [value])])
 
 
 def run(directory, stop_time=300.0, port=50051):
@@ -98,10 +112,7 @@ def main():
     result = run(args.output, args.stop_time, args.port)
 
     filename = args.output / "climb.csv"
-    with open(filename, "w", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(result.dtype.names)
-        writer.writerows(result.tolist())
+    write_csv(result, filename)
     print(f"results: {filename}")
 
     # One line when a forecast is requested and when it comes back.

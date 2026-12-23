@@ -52,6 +52,8 @@ fmu-grpc build --reflection localhost:50051 -o Atmosphere.fmu
 
 ## Demo: a container simulated by FMPy
 
+Full description, figures and results: [demo/README.md](demo/README.md).
+
 `demo/run_demo.py` assembles a gateway with the FMU `Flight` (`demo/flight`, built by CMake with the target
 `flight`) in a container of the FMU Manipulation Toolbox (`demo/container.json`) and simulates it with FMPy:
 
