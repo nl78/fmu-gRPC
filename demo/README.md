@@ -176,5 +176,7 @@ the container would run 300 s in about 0.1 s, and the forecasts would come back 
 - The toolbox 2.1 also writes a string start value of the container with a leading newline in the XML, although the
   runtime passes the right value. It also exposes the enumeration `Atmosphere.GetConditions.response.layer` as
   `Int64`, without its declared type.
+- Both issues are fixed on the branch `integration` of the toolbox (commit `29a512c9`, for 2.1.1). With that
+  version the container passes `fmutool -check` and FMPy can validate it.
 - `tests/test_container.py` runs this demo for 45 s and checks the number of calls, the temperature of the last tick
   and the arrival of the first forecast.
