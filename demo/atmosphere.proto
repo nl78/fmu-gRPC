@@ -1,0 +1,60 @@
+// Demo service of fmu-grpc: the ISA standard atmosphere (fast, synchronous) and a slow forecast (asynchronous)
+// covering the mapping of the fields: nested messages, enumerations, strings, repeated scalars and messages, maps.
+syntax = "proto3";
+
+package demo;
+
+service Atmosphere {
+  // Conditions of the ISA atmosphere (troposphere and lower stratosphere) at an altitude.
+  rpc GetConditions(Altitude) returns (Conditions);
+  // Temperatures along a profile, after `delay_ms` milliseconds.
+  rpc Forecast(ForecastRequest) returns (ForecastReply);
+  // Streaming methods are not exposed by the gateway.
+  rpc Watch(Altitude) returns (stream Conditions);
+}
+
+message Altitude {
+  double meters = 1;
+  // Offset of the sea level temperature from 288.15 K.
+  double temperature_offset = 2;
+}
+
+message Conditions {
+  double temperature = 1;  // K
+  double pressure = 2;     // Pa
+  double density = 3;      // kg/m3
+  Layer layer = 4;
+  Source source = 5;
+}
+
+enum Layer {
+  LAYER_UNSPECIFIED = 0;
+  TROPOSPHERE = 1;
+  STRATOSPHERE = 2;
+}
+
+message Source {
+  string model = 1;
+  int64 request_id = 2;
+}
+
+message Point {
+  double x = 1;
+  double y = 2;
+}
+
+message ForecastRequest {
+  repeated double altitudes = 1;
+  uint32 delay_ms = 2;
+  string label = 3;
+  bytes tag = 4;
+}
+
+message ForecastReply {
+  repeated double temperatures = 1;
+  repeated Point points = 2;
+  map<string, int32> counters = 3;
+  string label = 4;
+  bytes tag = 5;
+  bool complete = 6;
+}
