@@ -94,3 +94,20 @@ elseif(UNIX)
     target_link_options(fmu_grpc PRIVATE -Wl,--version-script=${CMAKE_SOURCE_DIR}/runtime/exports.linux -Wl,--gc-sections
                         -static-libstdc++ -static-libgcc)
 endif()
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Demo: the FMU Flight (source of the clocks of the demo container), packaged by demo/run_demo.py
+# ---------------------------------------------------------------------------------------------------------------------
+option(FMU_GRPC_DEMO "Build the FMU Flight of the demo" ON)
+if(FMU_GRPC_DEMO)
+    add_library(flight SHARED demo/flight/flight.c)
+    target_include_directories(flight PRIVATE include/fmi3)
+    set_target_properties(flight PROPERTIES
+        PREFIX ""
+        OUTPUT_NAME Flight
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/demo/flight/binaries/${FMU_GRPC_PLATFORM}
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/demo/flight/binaries/${FMU_GRPC_PLATFORM})
+    if(NOT WIN32)
+        target_link_libraries(flight PRIVATE m)
+    endif()
+endif()

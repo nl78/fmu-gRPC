@@ -11,3 +11,4 @@ dist/
 tmp/
 .DS_Store
 *.log
+demo/flight/binaries/

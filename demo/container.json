@@ -1,0 +1,26 @@
+{
+  "name": "Climb.fmu",
+  "mt": false,
+  "profiling": false,
+  "sequential": false,
+  "auto_link": true,
+  "auto_input": true,
+  "auto_output": true,
+  "auto_parameter": false,
+  "auto_local": false,
+  "fmu": [
+    "Flight.fmu",
+    "Atmosphere.fmu"
+  ],
+  "link": [
+    ["Flight.fmu", "altitude", "Atmosphere.fmu", "Atmosphere.GetConditions.request.meters"],
+    ["Flight.fmu", "tick", "Atmosphere.fmu", "Atmosphere.GetConditions.request"],
+    ["Flight.fmu", "profile", "Atmosphere.fmu", "Atmosphere.Forecast.request.altitudes"],
+    ["Flight.fmu", "profile_count", "Atmosphere.fmu", "Atmosphere.Forecast.request.altitudes.count"],
+    ["Flight.fmu", "forecast_tick", "Atmosphere.fmu", "Atmosphere.Forecast.request"]
+  ],
+  "start": [
+    ["Atmosphere.fmu", "Atmosphere.Forecast.request.delay_ms", "300"],
+    ["Flight.fmu", "realtime_factor", "20.0"]
+  ]
+}

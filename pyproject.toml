@@ -13,7 +13,9 @@ requires-python = ">=3.10"
 dependencies = ["protobuf>=5", "grpcio>=1.60", "grpcio-tools>=1.60", "grpcio-reflection>=1.60"]
 
 [project.optional-dependencies]
-test = ["pytest", "fmpy>=0.3.20"]
+test = ["pytest", "fmpy>=0.3.20", "fmu-manipulation-toolbox>=2.1"]
+# Demo: container of the FMU Manipulation Toolbox simulated by FMPy (demo/run_demo.py).
+demo = ["fmpy>=0.3.20", "fmu-manipulation-toolbox>=2.1"]
 
 [project.scripts]
 fmu-grpc = "fmu_grpc.cli:main"

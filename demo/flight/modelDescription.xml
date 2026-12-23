@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiModelDescription fmiVersion="3.0" modelName="Flight" instantiationToken="{6f1c2a40-7d7e-4c55-9a43-2b8f3c1e9d01}"
+  description="Climb at a constant rate with two periodic triggered output clocks (demo of fmu-grpc)"
+  generationTool="fmu-grpc demo" variableNamingConvention="flat">
+  <CoSimulation modelIdentifier="Flight" canHandleVariableCommunicationStepSize="true" hasEventMode="true"/>
+  <LogCategories>
+    <Category name="logStatusError" description="Errors of the FMU"/>
+  </LogCategories>
+  <DefaultExperiment startTime="0" stopTime="300" stepSize="0.1"/>
+  <ModelVariables>
+    <Float64 name="time" valueReference="0" causality="independent" variability="continuous"/>
+    <Float64 name="climb_rate" valueReference="1" causality="parameter" variability="fixed" start="50"
+      description="Rate of climb in m/s"/>
+    <Float64 name="tick_period" valueReference="2" causality="parameter" variability="fixed" start="1"
+      description="Period of the clock tick in s"/>
+    <Float64 name="forecast_period" valueReference="3" causality="parameter" variability="fixed" start="20"
+      description="Period of the clock forecast_tick in s"/>
+    <Float64 name="realtime_factor" valueReference="4" causality="parameter" variability="fixed" start="0"
+      description="Simulated seconds per wall-clock second (0: as fast as possible)"/>
+    <Float64 name="altitude" valueReference="5" causality="output" variability="continuous" initial="exact" start="0"
+      description="Altitude in m"/>
+    <Float64 name="profile" valueReference="6" causality="output" variability="continuous" initial="exact"
+      start="0 2000 4000 6000" description="Altitudes 0, 2, 4 and 6 km above the aircraft">
+      <Dimension start="4"/>
+    </Float64>
+    <UInt32 name="profile_count" valueReference="7" causality="output" variability="discrete" initial="exact" start="4"
+      description="Number of elements of profile"/>
+    <Clock name="tick" valueReference="8" causality="output" variability="discrete" intervalVariability="triggered"
+      description="Ticks every tick_period"/>
+    <Clock name="forecast_tick" valueReference="9" causality="output" variability="discrete"
+      intervalVariability="triggered" description="Ticks every forecast_period"/>
+  </ModelVariables>
+  <ModelStructure>
+    <Output valueReference="5" dependencies=""/>
+    <Output valueReference="6" dependencies=""/>
+    <Output valueReference="7" dependencies=""/>
+    <Output valueReference="8"/>
+    <Output valueReference="9"/>
+  </ModelStructure>
+</fmiModelDescription>

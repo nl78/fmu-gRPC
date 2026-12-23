@@ -50,11 +50,39 @@ fmu-grpc build --reflection localhost:50051 -o Atmosphere.fmu
 | `--array-size N`, `--array-size NAME=N` | size of the arrays of the repeated fields (default 16) |
 | `--depth N` | maximum nesting of the messages (default 4) |
 
-Demo server (ISA atmosphere, slow forecast, reflection enabled):
+## Demo: a container simulated by FMPy
+
+`demo/run_demo.py` assembles a gateway with the FMU `Flight` (`demo/flight`, built by CMake with the target
+`flight`) in a container of the FMU Manipulation Toolbox (`demo/container.json`) and simulates it with FMPy:
 
 ```
-.venv/bin/python demo/server.py --port 50051
+Flight.fmu ──altitude──────────────▶ Atmosphere.GetConditions.request.meters
+           ──tick (1 s)────────────▶ Atmosphere.GetConditions.request        (synchronous)
+           ──profile[4], count─────▶ Atmosphere.Forecast.request.altitudes
+           ──forecast_tick (20 s)──▶ Atmosphere.Forecast.request             (asynchronous, 300 ms)
 ```
+
+The container handles the Event Mode and the clocks of the embedded FMUs: FMPy only steps it. `Flight` climbs at
+50 m/s and paces the simulation at 20 simulated seconds per second (`realtime_factor`), so that the forecasts,
+answered by the server after 300 ms of wall clock, come back about 6 simulated seconds after their request.
+
+```
+cmake --build build --target fmu_grpc flight -j
+.venv/bin/pip install -e ".[demo]"
+.venv/bin/python demo/run_demo.py --stop-time 300 [--plot]
+```
+
+The script starts the demo server (`demo/server.py`, ISA atmosphere and slow forecast, reflection enabled),
+generates `Atmosphere.fmu` from the reflection, builds `Climb.fmu` with `fmucontainer`, simulates it and writes
+`tmp/demo/climb.csv`:
+
+```
+   time  altitude    T (K)    p (Pa)  calls  forecasts  pending
+   20.0      1000   281.65     89875     20          0        1
+   26.2      1310   279.70     86652     26          1        0
+```
+
+The demo server alone: `.venv/bin/python demo/server.py --port 50051`.
 
 ## Interface of a generated FMU
 
@@ -96,6 +124,8 @@ The importer must use Event Mode (`eventModeUsed = true`).
   depends on the wall clock: not reproducible.
 - An error (unreachable server, deadline, status of the server) is delivered like a response: `<m>.status` and
   `<m>.message` are set, the response fields keep their values, a warning is logged.
+- An output clock (`<m>.response`) is reported active by the first `fmi3GetClock` of its activation only, as the
+  importers iterate the Event Mode while a clock is active (FMU Manipulation Toolbox container).
 - `canGetAndSetFMUState = false`: a request sent cannot be taken back.
 
 ## Tests
@@ -106,7 +136,8 @@ The importer must use Event Mode (`eventModeUsed = true`).
 
 The tests start the demo server, generate FMUs from the `.proto` file and from the reflection, validate them
 (XSD of FMPy) and drive them through the low-level FMI 3.0 API of FMPy (Event Mode, clocks): synchronous calls,
-error status, asynchronous queue, arrays, map, binary, unreachable server, `grpc.target` parameter.
+error status, asynchronous queue, arrays, map, binary, unreachable server, `grpc.target` parameter; and the demo
+container (skipped without the toolbox or `Flight`).
 
 ## Limits of the prototype
 
