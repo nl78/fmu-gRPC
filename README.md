@@ -141,12 +141,89 @@ The tests start the demo server, generate FMUs from the `.proto` file and from t
 error status, asynchronous queue, arrays, map, binary, unreachable server, `grpc.target` parameter; and the demo
 container (skipped without the toolbox or `Flight`).
 
-## Limits of the prototype
+## Limitations
 
-- Unary methods only (streaming methods are skipped with a warning).
-- Insecure channel, or TLS with the default roots; no metadata, no authentication.
-- `repeated` inside a `repeated` field skipped; FMI 2.0 not supported.
-- Linux prepared in CMake (version script) but not tested; Windows not done yet.
+fmu-grpc is a prototype. The limits below are known; most of them are choices of the prototype, not of the design.
+
+### Platforms and distribution
+
+- Only `aarch64-darwin` (macOS arm64) is built and tested. CMake prepares Linux (version script, static libstdc++)
+  but it is not tested. Windows is not supported yet: there is no export file for the DLL, and the demo FMU `Flight`
+  uses POSIX timers.
+- A generated FMU only carries the runtimes found in `fmu_grpc/binaries/` of the generator. To get a multi-platform
+  FMU, build the runtime on each platform and gather the libraries there first. There is no cross-compilation and no
+  wheel with the binaries.
+- The runtime is about 16 MB per platform, because gRPC, protobuf, abseil and BoringSSL are linked statically. The
+  first build compiles gRPC from source (tag `v1.86.1`).
+- The generator needs Python with `grpcio-tools` and `grpcio-reflection`. The generated FMU needs neither Python nor
+  gRPC on the target machine.
+
+### FMI
+
+- FMI 3.0 Co-Simulation only. There is no FMI 2.0, no Model Exchange and no Scheduled Execution.
+- The importer must use Event Mode (`eventModeUsed = true`). Otherwise the clocks stay inactive, no request is ever
+  sent, and the FMU only logs a warning at instantiation. There is no clock-less fallback, such as a request counter.
+- The importer has to activate the input clocks `<m>.request` itself, and to read the output clocks `<m>.response`
+  only once per activation. An FMU container of the FMU Manipulation Toolbox cannot expose clocks: in a container,
+  another embedded FMU must drive the requests (see the demo).
+- `canGetAndSetFMUState = false`: no rollback and no rejected step. Importers that need to save and restore the
+  state, for example for variable steps with rejection or for optimization loops, cannot use the FMU.
+- The variables of the fields have no description, no unit and no min/max: the descriptors carry no comments.
+  Variable names are flat (`<Service>.<Method>.request.<field path>`) and cannot be renamed by the generator, but
+  `fmutool` can rename them afterwards.
+
+### Protobuf mapping
+
+- Unary methods only. Server-streaming, client-streaming and bidirectional methods are skipped with a warning.
+- A `repeated` field becomes an array of a size fixed at generation (`--array-size`, default 16). Larger responses
+  are **truncated without warning**; only `<path>.count` shows the number of elements kept. In a request, `count` is
+  clipped to the size of the array.
+- A `repeated` field inside a `repeated` field (for example a list of lists, or a map of messages with repeated
+  fields) is skipped. Messages nested deeper than `--depth` (default 4) are cut, which includes recursive messages
+  such as `google.protobuf.Struct`. Groups (proto2) are skipped.
+- Field presence is lost:
+  - In a request, a singular field is sent only when it differs from its default value, so an explicit zero, an
+    empty string or a member of a `oneof` set to its default value cannot be sent.
+  - In a response, an unset field reads as its default value, and nothing tells which member of a `oneof` is set.
+- Well-known types are flattened like any message: `Timestamp` becomes `seconds` and `nanos`, `Any` becomes
+  `type_url` and `value` (bytes), and the wrappers become `value`. There is no conversion to simulation time or
+  physical units.
+- The interface is frozen at generation. If the server changes its `.proto`, the FMU must be regenerated: nothing
+  checks at run time that the server still matches the descriptors in the FMU.
+
+### gRPC connection
+
+- One channel per instance. Its address is the parameter `grpc.target`, which is fixed: it cannot change during the
+  simulation. The channel is lazy, so an unreachable server only shows up at the first call, as status 14
+  (`UNAVAILABLE`) or 4 (`DEADLINE_EXCEEDED`).
+- The channel is either insecure or TLS with the default root certificates. There is no custom CA, no client
+  certificate, no call metadata (headers, tokens), no authentication, no compression setting, and no retry or
+  keep-alive policy.
+- One deadline for all methods (`grpc.deadline`, default 5 s); there is none per method.
+- The simulation time is not sent to the server: the server does not know when, in simulated time, a request is
+  made.
+
+### Call semantics
+
+- Synchronous calls block the step for the whole round trip (network and server time). They are deterministic, but
+  they slow the simulation down, up to `grpc.deadline` per call.
+- Asynchronous calls are not reproducible: when a response arrives depends on the wall clock and on the load of the
+  machine. Responses are delivered only at communication points, one per method and per event (no early return),
+  so the simulated delay depends on the step size. The queue of responses is unbounded, and a request cannot be
+  cancelled; the calls still in flight are cancelled by `fmi3Terminate` and `fmi3FreeInstance`.
+- An error of a call (server status, deadline, unreachable server) never stops the simulation. It is delivered as a
+  response with `<m>.status` and `<m>.message` set and a warning in the log. There is no option to fail on error.
+- Request fields are sampled when the request is sent, from the inputs as the importer set them. With an importer
+  that updates linked inputs only at the start of a step, a request may use values of the previous communication
+  point.
+
+### Validation
+
+- Tested on macOS arm64 with the low-level FMI 3.0 API of FMPy (`tests/`) and in a container of the FMU
+  Manipulation Toolbox simulated by FMPy (`demo/`). It has not been tested with other importers (Simulink, Dymola,
+  Silver, fmusim...).
+- The demo uses the toolbox 2.1 from PyPI, whose container `modelDescription.xml` does not pass the XSD with array
+  ports (see [demo/README.md](demo/README.md#notes)). This is fixed on the toolbox branch `integration`, for 2.1.1.
 
 ## Licenses
 
