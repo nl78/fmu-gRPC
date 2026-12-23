@@ -419,6 +419,8 @@ fmi3Status fmi3GetClock(fmi3Instance i, const fmi3ValueReference valueReferences
         gw_variable_t *var = lookup(instance, valueReferences[n], GW_CLOCK);
         if (!var) return fmi3Error;
         values[n] = var->v.b[0];
+        /* An output clock is reported active once per activation (the importer iterates while a clock is active). */
+        if (var->causality == GW_OUTPUT) var->v.b[0] = false;
     }
     return fmi3OK;
 }
