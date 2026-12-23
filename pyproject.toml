@@ -1,0 +1,33 @@
+[build-system]
+# setuptools-scm: the version comes from the git tags (V1.0 -> 1.0).
+requires = ["setuptools>=77", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fmu-grpc"
+dynamic = ["version"]
+description = "Generator of FMI 3.0 FMUs acting as gateways to the unary methods of a gRPC server"
+readme = "README.md"
+requires-python = ">=3.10"
+# grpcio-tools compiles the .proto files, grpcio-reflection queries a live server.
+dependencies = ["protobuf>=5", "grpcio>=1.60", "grpcio-tools>=1.60", "grpcio-reflection>=1.60"]
+
+[project.optional-dependencies]
+test = ["pytest", "fmpy>=0.3.20"]
+
+[project.scripts]
+fmu-grpc = "fmu_grpc.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fmu_grpc*"]
+
+[tool.setuptools.package-data]
+fmu_grpc = ["binaries/*/*"]
+
+[tool.setuptools_scm]
+version_file = "fmu_grpc/_version.py"
+tag_regex = "^[Vv]?(?P<version>[0-9][^+]*)$"
+fallback_version = "0.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
