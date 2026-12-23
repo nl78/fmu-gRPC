@@ -1,8 +1,8 @@
 # Plan: improvements of fmu-grpc after the prototype
 
 Scope agreed with the user (2026-12-23): Windows build, CI/CD, descriptions of the variables, simulated time sent to
-the server, bounded queue of the asynchronous responses, compatibility check at start, TLS and authentication.
-FMI 3.0 Co-Simulation only (no FMI 2.0, no Model Exchange).
+the server, bounded queue of the asynchronous responses, compatibility check at start. TLS and authentication are
+set aside for now (not in this plan). FMI 3.0 Co-Simulation only (no FMI 2.0, no Model Exchange).
 
 ## Decisions
 
@@ -14,23 +14,16 @@ FMI 3.0 Co-Simulation only (no FMI 2.0, no Model Exchange).
 | Simulated time | Always the call metadata `fmi-time` (and `fmi-instance`); optionally a request field filled with it (`--time-field`) |
 | Bounded queue | Fixed parameter `<m>.queue_size` per method; a request beyond it is rejected, delivered at once as an error `RESOURCE_EXHAUSTED` |
 | Compatibility | Server reflection at `fmi3ExitInitializationMode`, fixed parameter `grpc.check` = `off` / `warning` (default) / `error` |
-| TLS / auth | **Open**, see below |
+| Timestamp field | Fixed parameter `grpc.time.epoch` (ISO 8601 String, default `1970-01-01T00:00:00Z`): time = epoch + simulated time |
+| License | `GPL-3.0-only`, as fmu-bus (`LICENSE.md`, `COPYING`) |
+| Repository | `nl78/fmu-grpc` on GitHub |
+| TLS / auth | Set aside: the channel stays insecure or TLS with the default roots (`grpc.tls`) |
 
-## Open decisions (to settle before the steps concerned)
+## Actions of the user
 
-1. **TLS and authentication (step 7)**: which of these parameters are in scope? The question was asked twice and
-   came back without an answer.
-   - Custom CA: `grpc.tls.root_certificates` (PEM file, relative to `resources/` or absolute) and `grpc.tls.server_name`.
-   - mTLS: `grpc.tls.certificate_chain` and `grpc.tls.private_key` (PEM files).
-   - Bearer token: `grpc.auth.token` → `authorization: Bearer <token>`.
-   - Free metadata: `grpc.metadata`, headers `key: value` separated by `;`.
-2. **License (step 2, blocking for PyPI)**: fmu-bus and fmu_xcp are `GPL-3.0-only`; the license of fmu-grpc is not
-   chosen yet. The wheel embeds gRPC, protobuf, abseil, BoringSSL, c-ares, re2 and zlib: their license files must be
-   shipped (`license-files`).
-3. **GitHub repository (step 2)**: name (`nl78/fmu-grpc`?), to be created by the user, as well as the Trusted
-   Publisher of PyPI (repository + `release.yml`, no environment).
-4. **Timestamp field (step 4)**: origin of a `google.protobuf.Timestamp` filled with the simulated time. Proposal: a
-   fixed parameter `grpc.time.epoch` (ISO 8601 String, default `1970-01-01T00:00:00Z`), time = epoch + simulated time.
+- Create the GitHub repository `nl78/fmu-grpc` (before step 2 can run its workflows).
+- Create the Trusted Publisher of PyPI for the project `fmu-grpc`: repository `nl78/fmu-grpc`, workflow
+  `release.yml`, no environment (before the first release).
 
 ## Steps
 
@@ -62,7 +55,10 @@ Adapted from fmu-bus (`.github/workflows/`):
   (`DYLD/LD_PRELOAD` of the ASan runtime).
 - `release.yml`: on tags `V*`, `tools/check_release_tag.py` (copied from fmu-bus), the CI through `workflow_call`,
   PyPI (Trusted Publishing) and GitHub Release (pre-release for `a`/`b`/`rc`/`dev` tags).
-- `pyproject.toml`: license and `license-files` (open decision 2), classifiers, URLs.
+- License: `LICENSE.md` and `COPYING` as in fmu-bus (`GPL-3.0-only`), headers of the sources. `pyproject.toml`:
+  `license = "GPL-3.0-only"`, `license-files` with the license files of the libraries linked into the runtime
+  (gRPC, protobuf, abseil, BoringSSL, c-ares, re2, zlib, copied from the build by CMake into
+  `fmu_grpc/licenses/`) and of the FMI 3.0 headers; classifiers, URLs of `nl78/fmu-grpc`.
 - README: badges (CI, PyPI).
 - Commit message: `CI/CD: native builds, tests, wheel with every runtime, release to PyPI`.
 
@@ -85,8 +81,8 @@ Adapted from fmu-bus (`.github/workflows/`):
   `fmi-instance` (instance name). No change for the servers that ignore them.
 - Generator: `--time-field SERVICE.METHOD=FIELD_PATH` (repeatable). The field is filled by the runtime with the
   simulated time and is not an input of the FMU. Supported types: `double` / `float` (seconds),
-  `google.protobuf.Duration`, `google.protobuf.Timestamp` (origin: open decision 4); other types refused at
-  generation.
+  `google.protobuf.Duration`, `google.protobuf.Timestamp` (origin: the fixed parameter `grpc.time.epoch`); other
+  types refused at generation.
 - `config.json`: `timeField` per method (path), `time.epoch` parameter if a Timestamp is used.
 - Demo: the server logs `fmi-time`; `Forecast` gets a `Timestamp issued_at` field filled with `--time-field`.
 - Tests: metadata seen by the server (sync and async), time field filled, refused types.
@@ -119,23 +115,12 @@ Adapted from fmu-bus (`.github/workflows/`):
   reflection; the three values of `grpc.check`.
 - Commit message: `Runtime: compatibility check with the server reflection (grpc.check)`.
 
-### 7. TLS and authentication
+### 7. User documentation
 
-Content according to open decision 1. Common rules:
-
-- Fixed parameters (set before `fmi3ExitInitializationMode`, which opens the channel), empty start values by
-  default.
-- Secrets (token, private key) never written to the log, nor in `config.json` by the generator.
-- File paths relative to `resources/` or absolute; an unreadable file fails the initialization with an error.
-- Tests: TLS server of the demo with a self-signed CA generated for the tests (and a client certificate for mTLS),
-  token checked by an interceptor of the demo server, wrong token → status 16 `UNAUTHENTICATED`.
-- Commit message: `Runtime: TLS (custom CA, mTLS) and authentication parameters`.
-
-### 8. User documentation
-
-- README: interface (new parameters `<m>.queue_size`, `grpc.check`, TLS/auth, `fmi-time`), options of the
-  generator (`--time-field`, `--queue-size`), install from PyPI, platforms; section "Limitations" updated (Windows,
-  queue, time, check, TLS no longer limits).
+- README: interface (new parameters `<m>.queue_size`, `grpc.check`, `grpc.time.epoch`, metadata `fmi-time`),
+  options of the generator (`--time-field`, `--queue-size`), install from PyPI, platforms, license; section
+  "Limitations" updated (Windows, descriptions, queue, time and check are no longer limits; TLS and authentication
+  remain).
 - `demo/README.md`: time sent to the server, figures regenerated.
 - Move this plan to `docs/local/done/`.
-- Commit message: `Documentation: Windows, CI, descriptions, time, queue, check, TLS`.
+- Commit message: `Documentation: Windows, CI, descriptions, time, queue, check`.
