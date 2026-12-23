@@ -1,0 +1,13 @@
+build/
+build-*/
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.idea/
+fmu_grpc/_version.py
+fmu_grpc/binaries/*/
+dist/
+tmp/
+.DS_Store
+*.log
